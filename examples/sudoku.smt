@@ -279,7 +279,7 @@
 (assert (= cell84 #x9))
 (assert (= cell86 #x7))
 
-;(check-sat)
-;(get-model)
-(get-all-models)
+(check-sat)
+(get-model)
+;(get-all-models)
 

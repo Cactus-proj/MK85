@@ -211,12 +211,16 @@ int main(int argc, char *argv[])
 		// TODO stricmp
 		if (strcmp(argv[i], "--dump-internal-variables")==0)
 			ctx->dump_internal_variables=true;
-		if (strcmp(argv[i], "--write-CNF")==0)
+		else if (strcmp(argv[i], "--write-CNF")==0)
 			ctx->write_CNF_file=true;
-		if (strcmp(argv[i], "--vv")==0)
+		else if (strcmp(argv[i], "--vv")==0)
 			set_verbose(2);
-		if (strcmp(argv[i], "--v")==0)
+		else if (strcmp(argv[i], "--v")==0)
 			set_verbose(1);
+		else
+		{
+			die ("Unknown switch: %s\n", argv[i]);
+		};
 	};
 
 	if (i>=argc)
