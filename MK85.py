@@ -124,6 +124,10 @@ class expr:
         e=self.lib.create_bin_expr(MK85.OP_BVULT, self.expr, other.expr)
         return expr(self.lib, self.ctx, e)
 
+    def __invert__ (self):
+        e=self.lib.create_unary_expr(MK85.OP_BVNOT, self.expr)
+        return expr(self.lib, self.ctx, e)
+
     def Not (self):
         e=self.lib.create_unary_expr(MK85.OP_NOT, self.expr)
         return expr(self.lib, self.ctx, e)
@@ -199,13 +203,15 @@ class MK85:
         self.lib.create_ternary_expr.restype=c_void_p
 
         self.lib.create_distinct_expr.argtypes=[c_void_p]
+        self.lib.create_distinct_expr.restype=c_void_p
         
-	self.lib.create_const_expr.argtypes=[c_uint, c_ulong, c_int]
+	self.lib.create_const_expr.argtypes=[c_uint, c_uint64, c_int]
         self.lib.create_const_expr.restype=c_void_p
 
         self.lib.create_assert.argtypes=[c_void_p, c_void_p]
 
         self.lib.set_next.argtypes=[c_void_p, c_void_p]
+        self.lib.set_next.restype=c_void_p
 
         self.lib.check_sat.argtypes=[c_void_p]
         self.lib.check_sat.restype=c_bool

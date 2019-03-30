@@ -12,6 +12,7 @@
 #include <string.h>
 #include <assert.h>
 #include <unistd.h>
+#include <inttypes.h>
 
 #include "API.h"
 #include "MK85.hh"
@@ -234,7 +235,7 @@ struct expr* create_distinct_expr(struct expr* args)
 	};
 }
 
-struct expr* create_const_expr(enum TY t, uint32_t c, int w)
+struct expr* create_const_expr(enum TY t, uint64_t c, int w)
 {
 	//printf ("%s(%d, %d)\n", __FUNCTION__, c, w);
 	struct expr* rt=(struct expr*)xmalloc(sizeof(struct expr));
@@ -650,12 +651,12 @@ void add_comment(struct ctx* ctx, const char* fmt, ...)
 	//ctx->clauses.push_front(c);
 };
 
-struct SMT_var* gen_const(struct ctx* ctx, uint32_t val, int width)
+struct SMT_var* gen_const(struct ctx* ctx, uint64_t val, int width)
 {
 	if (verbose)
-		printf ("%s(%d, %d) begin\n", __FUNCTION__, val, width);
+		printf ("%s(0x%" PRIx64 ", %d) begin\n", __FUNCTION__, val, width);
 	struct SMT_var* rt=create_internal_variable(ctx, "internal", TY_BITVEC, width);
-	add_comment(ctx, "gen_const(val=%d, width=%d). SAT_var=[%d..%d]", val, width, rt->SAT_var, rt->SAT_var+width-1);
+	add_comment(ctx, "gen_const(val=0x%" PRIx64 ", width=%d). SAT_var=[%d..%d]", val, width, rt->SAT_var, rt->SAT_var+width-1);
 	for (int i=0; i<width; i++)
 	{
 		if ((val>>i)&1)
@@ -1535,6 +1536,20 @@ struct SMT_var* gen_ITE(struct ctx* ctx, struct SMT_var* sel, struct SMT_var* t,
 struct SMT_var* gen_binary (struct ctx* ctx, struct expr* e)
 {
 	assert (e->node_type==EXPR_BINARY);
+	if (verbose)
+	{
+		printf ("%s() begin\n", __FUNCTION__);
+		printf ("going to call gen() for two ops\n");
+		printf ("op1=");
+		print_expr(e->op1);
+		printf ("\n");
+		printf ("op2=");
+		print_expr(e->op2);
+		printf ("\n");
+
+		//printf ("ctx->vars.size()=%d\n", ctx->vars.size());
+		//printf ("ctx->clauses.size()=%d\n", ctx->clauses.size());
+	};
 	struct SMT_var* rt;
 
 	struct SMT_var* v1=gen(ctx, e->op1);
@@ -1571,9 +1586,9 @@ struct SMT_var* gen_binary (struct ctx* ctx, struct expr* e)
 					};
 		case OP_BVUDIV:		rt=gen_BVUDIV (ctx, v1, v2); break;
 		case OP_BVUREM:		rt=gen_BVUREM (ctx, v1, v2); break;
-		case OP_BVSHL:		rt=gen_BVSHL (ctx, gen (ctx, e->op1), gen (ctx, e->op2)); break;
-		case OP_BVLSHR:		rt=gen_BVLSHR (ctx, gen (ctx, e->op1), gen (ctx, e->op2)); break;
-		case OP_BVASHR:		rt=gen_BVASHR (ctx, gen (ctx, e->op1), gen (ctx, e->op2)); break;
+		case OP_BVSHL:		rt=gen_BVSHL (ctx, v1, v2); break;
+		case OP_BVLSHR:		rt=gen_BVLSHR (ctx, v1, v2); break;
+		case OP_BVASHR:		rt=gen_BVASHR (ctx, v1, v2); break;
 		default:		assert(0);
 	}
 	rt->e=e;
@@ -1588,6 +1603,9 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 		printf ("%s() begin ", __FUNCTION__);
 		print_expr(e);
 		printf ("\n");
+
+		//printf ("ctx->vars.size()=%d\n", ctx->vars.size());
+		//printf ("ctx->clauses.size()=%d\n", ctx->clauses.size());
 	};
 
 	struct SMT_var* rt;
@@ -1607,7 +1625,7 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 			rt=gen_const(ctx, e->const_val, e->width);
 			rt->e=e;
 			if (verbose)
-				printf ("%s:%d end\n", __FUNCTION__, __LINE__);
+				printf ("%s:%d (after EXPR_CONST) end\n", __FUNCTION__, __LINE__);
 			return rt;
 	
 		case EXPR_ZERO_EXTEND:
@@ -1648,7 +1666,7 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 	
 		case EXPR_BINARY:
 			if (verbose)
-				printf ("%s:%d end\n", __FUNCTION__, __LINE__);
+				printf ("%s:%d (after EXPR_BINARY) end\n", __FUNCTION__, __LINE__);
 			return gen_binary(ctx, e);
 
 		case EXPR_TERNARY:
@@ -1674,6 +1692,7 @@ void create_assert (struct ctx* ctx, struct expr* e)
 		printf ("\n");
 	};
 
+#if 0
 	// small optimization, however, can't get serious boost...
 	// if expression has form (assert (= x y)), use add_Tseitin_EQ_bitvecs here
 	if (e->node_type==EXPR_BINARY && e->op==OP_EQ)
@@ -1690,6 +1709,7 @@ void create_assert (struct ctx* ctx, struct expr* e)
 		add_Tseitin_EQ_bitvecs(ctx, op1->width, op1->SAT_var, op2->SAT_var);
 		return;
 	}
+#endif
 
 	// otherwise, EQ will be generated and "grounded" to True,
 	// which can be inefficient, because EQ is NOT-OR-XOR
