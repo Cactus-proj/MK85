@@ -77,7 +77,7 @@ void create_min_max (struct ctx* ctx, struct expr* e, int min_max);
 // return type - bool
 int check_sat(struct ctx* ctx);
 
-uint32_t get_variable_val(struct ctx* ctx, char* id);
+uint64_t get_variable_val(struct ctx* ctx, char* id);
 
 unsigned int count_models(struct ctx* ctx);
 

@@ -217,7 +217,7 @@ class MK85:
         self.lib.check_sat.restype=c_bool
 
         self.lib.get_variable_val.argtypes=[c_void_p, c_void_p]
-        self.lib.get_variable_val.restype=c_uint
+        self.lib.get_variable_val.restype=c_uint64
 
         self.lib.count_models.argtypes=[c_void_p]
         self.lib.count_models.restype=c_uint

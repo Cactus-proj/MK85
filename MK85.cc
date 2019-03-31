@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <iostream>
 #include <sstream>
+#include <unordered_map>
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -303,6 +304,7 @@ const char* op_name(enum OP op)
 		case OP_BVADD:	return "bvadd";
 		case OP_BVAND:	return "bvand";
 		case OP_BVSUB:	return "bvsub";
+		case OP_BVSUBGE:	return "bvsubge";
 		case OP_BVUGE:	return "bvuge";
 		case OP_BVULE:	return "bvule";
 		case OP_BVUGT:	return "bvugt";
@@ -317,8 +319,10 @@ const char* op_name(enum OP op)
 		case OP_BVMUL:	return "bvmul";
 		case OP_BVMUL_NO_OVERFLOW:	return "bvmul_no_overflow";
 		case OP_BVUDIV:	return "bvudiv";
+		case OP_BVUREM:	return "bvurem";
 		case OP_ITE:	return "ite";
 		default:
+			printf ("%s() unknown op=%d\n", __FUNCTION__, op);
 			assert(0);
 	};
 };
@@ -335,7 +339,7 @@ void print_expr(struct expr* e)
 			return;
 
 		case EXPR_CONST:
-			printf ("%d (%d bits)", e->const_val, e->width);
+			printf ("0x%" PRIx64 " (%d bits)", e->const_val, e->width);
 			return;
 
 		case EXPR_ZERO_EXTEND:
@@ -380,7 +384,7 @@ void print_expr(struct expr* e)
 };
 
 // FIXME:
-//static char expr_to_string_buf[102400]; // YES
+//static char expr_to_string_buf[1024000]; // YES
 
 // FIXME this meanness
 std::string cpp_expr_to_string(struct expr* e)
@@ -395,50 +399,50 @@ std::string cpp_expr_to_string(struct expr* e)
 			return std::string(e->id);
 
 		case EXPR_CONST:
-			sprintf (tbuf, "%d (%d bits)", e->const_val, e->width);
+			sprintf (tbuf, "0x%" PRIx64 " (%d bits)", e->const_val, e->width);
 			return std::string(tbuf);
 
 		case EXPR_ZERO_EXTEND:
 			sprintf (tbuf, "(ZEXT by %d bits: ", e->const_val);
 			rt=rt+std::string(tbuf);
-			rt=rt+expr_to_string(e->op1);
+			rt=rt+cpp_expr_to_string(e->op1);
 			rt=rt+")";
 			return rt;
 		case EXPR_REPEAT:
 			sprintf (tbuf, "(repeat %d times: ", e->const_val);
 			rt=rt+std::string(tbuf);
-			rt=rt+expr_to_string(e->op1);
+			rt=rt+cpp_expr_to_string(e->op1);
 			rt=rt+")";
 			return rt;
 		case EXPR_EXTRACT:
 			sprintf (tbuf, "(extract, start=%d width=%d bits: ", e->const_val, e->width);
 			rt=rt+std::string(tbuf);
-			rt=rt+expr_to_string(e->op1);
+			rt=rt+cpp_expr_to_string(e->op1);
 			rt=rt+")";
 			return rt;
 		case EXPR_UNARY:
 			sprintf (tbuf, "(%s ", op_name(e->op));
 			rt=rt+std::string(tbuf);
-			rt=rt+expr_to_string(e->op1);
+			rt=rt+cpp_expr_to_string(e->op1);
 			rt=rt+")";
 			return rt;
 		case EXPR_BINARY:
 			sprintf (tbuf, "(%s ", op_name(e->op));
 			rt=rt+std::string(tbuf);
-			rt=rt+expr_to_string(e->op1);
+			rt=rt+cpp_expr_to_string(e->op1);
 			rt=rt+" ";
-			rt=rt+expr_to_string(e->op2);
+			rt=rt+cpp_expr_to_string(e->op2);
 			rt=rt+")";
 			return rt;
 
 		case EXPR_TERNARY:
 			sprintf (tbuf, "(%s ", op_name(e->op));
 			rt=rt+std::string(tbuf);
-			rt=rt+expr_to_string(e->op1);
+			rt=rt+cpp_expr_to_string(e->op1);
 			rt=rt+" ";
-			rt=rt+expr_to_string(e->op2);
+			rt=rt+cpp_expr_to_string(e->op2);
 			rt=rt+" ";
-			rt=rt+expr_to_string(e->op3);
+			rt=rt+cpp_expr_to_string(e->op3);
 			rt=rt+")";
 			return rt;
 		default:
@@ -449,8 +453,8 @@ std::string cpp_expr_to_string(struct expr* e)
 // FIXME: how/when buffer should be be freed?
 char * expr_to_string(struct expr* e)
 {
-	if (verbose)
-		printf ("%s() begin\n", __FUNCTION__);
+	//if (verbose)
+	//	printf ("%s() begin\n", __FUNCTION__);
 
 	char* rt=(char*)malloc(cpp_expr_to_string(e).size()+1);
 	//strcpy (expr_to_string_buf, cpp_expr_to_string(e).c_str());
@@ -507,7 +511,7 @@ struct SMT_var* find_variable(struct ctx* ctx, std::string id)
 	return NULL;
 };
 
-uint32_t get_variable_val(struct ctx* ctx, char* id)
+uint64_t get_variable_val(struct ctx* ctx, char* id)
 {
 	struct SMT_var* v=find_variable(ctx, std::string(id));
 	if (v==NULL)
@@ -657,7 +661,7 @@ struct SMT_var* gen_const(struct ctx* ctx, uint64_t val, int width)
 		printf ("%s(0x%" PRIx64 ", %d) begin\n", __FUNCTION__, val, width);
 	struct SMT_var* rt=create_internal_variable(ctx, "internal", TY_BITVEC, width);
 	add_comment(ctx, "gen_const(val=0x%" PRIx64 ", width=%d). SAT_var=[%d..%d]", val, width, rt->SAT_var, rt->SAT_var+width-1);
-	for (int i=0; i<width; i++)
+	for (unsigned i=0; i<width; i++)
 	{
 		if ((val>>i)&1)
 		{
@@ -671,7 +675,7 @@ struct SMT_var* gen_const(struct ctx* ctx, uint64_t val, int width)
 		}
 	};
 	if (verbose)
-		printf ("%s(%d, %d) end\n", __FUNCTION__, val, width);
+		printf ("%s(0x%" PRIx64 ", %d) end\n", __FUNCTION__, val, width);
 	return rt;
 }
 
@@ -1608,6 +1612,21 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 		//printf ("ctx->clauses.size()=%d\n", ctx->clauses.size());
 	};
 
+	std::string tmp=cpp_expr_to_string(e);
+	auto tmp2=ctx->gen_cache.find(tmp);
+
+	if (tmp2!=ctx->gen_cache.end())
+	{
+		if (verbose)
+			printf ("found this expression in gen_cache\n");
+		return tmp2->second;
+	}
+	else
+	{
+		if (verbose)
+			printf ("not found this expression in gen_cache\n");
+	};
+
 	struct SMT_var* rt;
 		
 	switch (e->node_type)
@@ -1619,6 +1638,7 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 			rt->e=e;
 			if (verbose)
 				printf ("%s:%d end\n", __FUNCTION__, __LINE__);
+			ctx->gen_cache[tmp]=rt;
 			return rt;
 
 		case EXPR_CONST:
@@ -1626,6 +1646,7 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 			rt->e=e;
 			if (verbose)
 				printf ("%s:%d (after EXPR_CONST) end\n", __FUNCTION__, __LINE__);
+			ctx->gen_cache[tmp]=rt;
 			return rt;
 	
 		case EXPR_ZERO_EXTEND:
@@ -1633,6 +1654,7 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 			rt->e=e;
 			if (verbose)
 				printf ("%s:%d end\n", __FUNCTION__, __LINE__);
+			ctx->gen_cache[tmp]=rt;
 			return rt;
 
 		case EXPR_REPEAT:
@@ -1640,6 +1662,7 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 			rt->e=e;
 			if (verbose)
 				printf ("%s:%d end\n", __FUNCTION__, __LINE__);
+			ctx->gen_cache[tmp]=rt;
 			return rt;
 
 		case EXPR_EXTRACT:
@@ -1647,6 +1670,7 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 			rt->e=e;
 			if (verbose)
 				printf ("%s:%d end\n", __FUNCTION__, __LINE__);
+			ctx->gen_cache[tmp]=rt;
 			return rt;
 
 		case EXPR_UNARY:
@@ -1662,12 +1686,16 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 			rt->e=e;
 			if (verbose)
 				printf ("%s:%d end\n", __FUNCTION__, __LINE__);
+			ctx->gen_cache[tmp]=rt;
 			return rt;
 	
 		case EXPR_BINARY:
 			if (verbose)
 				printf ("%s:%d (after EXPR_BINARY) end\n", __FUNCTION__, __LINE__);
-			return gen_binary(ctx, e);
+			rt=gen_binary(ctx, e);
+			rt->e=e;
+			ctx->gen_cache[tmp]=rt;
+			return rt;
 
 		case EXPR_TERNARY:
 			assert (e->op==OP_ITE);
@@ -1676,6 +1704,7 @@ struct SMT_var* gen(struct ctx* ctx, struct expr* e)
 			rt->e=e;
 			if (verbose)
 				printf ("%s:%d end\n", __FUNCTION__, __LINE__);
+			ctx->gen_cache[tmp]=rt;
 			return rt;
 
 		default:
@@ -1780,12 +1809,18 @@ void write_CNF(struct ctx* ctx, const char *fname)
 	fclose (f);
 };
 
-uint32_t SAT_solution_to_value(int* a, int w)
+uint64_t SAT_solution_to_value(int* a, int w)
 {
-	int rt=0;
+	if (verbose)
+		printf ("%s(w=%d)\n", __FUNCTION__, w);
+	uint64_t rt=0;
 	for (int i=0; i<w; i++)
 		if (a[i]>0)
-			rt|=1<<i;
+		{
+			rt|=1UL<<i;
+		}
+	if (verbose)
+		printf ("%s() -> 0x%" PRIx64 "\n", __FUNCTION__, rt);
 	return rt;
 };
 

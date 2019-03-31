@@ -57,3 +57,6 @@ fi
 
 rm tmp
 
+python tst1.py
+python tst64.py
+

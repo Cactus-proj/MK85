@@ -6,6 +6,7 @@
 #include <list>
 #include <map>
 #include <vector>
+#include <unordered_map>
 
 #include <stdint.h>
 
@@ -65,6 +66,8 @@ struct ctx
 
 	bool sat;
 	int* solution;
+
+	std::unordered_map<std::string, struct SMT_var*> gen_cache;
 };
 
 // idea: make zero_extend, repeat, extract as functions!
