@@ -26,7 +26,7 @@ lex.yy.c: smt2.l y.tab.h
 	#flex -d smt2.l
 
 lex.yy.o: lex.yy.c
-	g++ $(COPT) -DYYDEBUG=1 lex.yy.c
+	g++ $(COPT) -D_XOPEN_SOURCE=700 -DYYDEBUG=1 lex.yy.c
 
 y.tab.h y.tab.c: smt2.yy
 	bison -y -d -t smt2.yy

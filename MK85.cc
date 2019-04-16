@@ -286,6 +286,7 @@ struct expr* create_extract_expr(unsigned end, unsigned start, struct expr* e)
 	return rt;
 };
 
+// FIXME: table of pairs...
 const char* op_name(enum OP op)
 {
 	switch (op)
@@ -327,7 +328,7 @@ const char* op_name(enum OP op)
 	};
 };
 
-// FIXME this meanness
+// FIXME: this UBOZHESTVO
 void print_expr(struct expr* e)
 {
 	assert(e);
@@ -1005,7 +1006,7 @@ struct SMT_var* gen_BVSGE(struct ctx* ctx, struct SMT_var* v1, struct SMT_var* v
 	return gen_OR(ctx, gen_BVSGT(ctx, v1, v2), gen_EQ(ctx, v1, v2));
 };
 
-// it's like SUBGE in ARM CPU in ARM mode
+// this is like SUBGE in ARM CPU in ARM mode
 // rationale: used in divisor!
 void gen_BVSUBGE(struct ctx* ctx, struct SMT_var* enable, struct SMT_var* v1, struct SMT_var* v2,
 	struct SMT_var** output, struct SMT_var** cond)
@@ -1949,16 +1950,21 @@ bool run_SAT_solver_and_get_solution(struct ctx* ctx)
 	return run_picosat_and_get_solution(ctx);
 };
 
+// FIXME kill files
 bool run_WBO_solver_and_get_solution(struct ctx* ctx)
 {
 	write_CNF (ctx, "tmp.wcnf");
 
 	unlink ("result.txt");
+#ifdef __CYGWIN__
+	int rt=system ("./cygwin-x64/open-wbo tmp.wcnf > result.txt");
+#else
 	int rt=system ("./Linux-x86/open-wbo tmp.wcnf > result.txt");
+#endif
 	if (rt==32512)
 		die ("Error: open-wbo executable not found.\n");
 
-	// parse SAT response:
+	// parse response:
 
 	size_t buflen=ctx->SAT_next_var_no*10;
 	char *buf=(char*)xmalloc(buflen);
