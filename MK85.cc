@@ -1677,13 +1677,11 @@ void write_CNF(struct ctx* ctx, const char *fname)
 		if (c.type==SOFT_CLAUSE)
 		{
 			assert(ctx->maxsat);
-			//std::string s=cxx_list_of_ints_to_string(c.li);
 			std::string s=cxx_list_of_vectors_to_string(c.li);
 			fprintf (f, "%u %s 0\n", c.weight, s.c_str());
 		}
 		else if (c.type==HARD_CLASUE)
 		{
-			//std::string s=cxx_list_of_ints_to_string(c.li);
 			std::string s=cxx_list_of_vectors_to_string(c.li);
 			if (ctx->maxsat)
 				fprintf (f, "%u %s 0\n", hard_clause_weight, s.c_str());
@@ -1724,52 +1722,6 @@ void fill_variables_from_SAT_solver_response(struct ctx* ctx, int *array)
 
 		v->val=SAT_solution_to_value(&array[v->SAT_var-1], v->width);
 	};
-};
-
-bool run_minisat_and_get_solution(struct ctx* ctx)
-{
-	write_CNF (ctx, "tmp.cnf");
-
-	unlink ("result.txt");
-	int rt=system ("./Linux-x86/minisat tmp.cnf result.txt > /dev/null");
-	if (rt==32512)
-		die ("Error: minisat executable not found.\n");
-
-	// parse SAT response:
-
-	size_t buflen=ctx->SAT_next_var_no*10;
-	char *buf=(char*)xmalloc(buflen);
-	assert(buf);
-
-	FILE* f=fopen ("result.txt", "rt");
-	assert (fgets (buf, buflen, f)!=NULL);
-	if (strncmp (buf, "SAT", 3)==0)
-	{
-		assert (fgets (buf, buflen, f)!=NULL);
-		//printf ("2nd line: %s\n", buf);
-		size_t total;
-		// TODO make use of the fact that list is sorted!
-		ctx->solution=list_of_numbers_to_array(buf, ctx->SAT_next_var_no, &total);
-		fill_variables_from_SAT_solver_response(ctx, ctx->solution);
-		fclose (f);
-		return true;
-	}
-	else if (strncmp (buf, "UNSAT", 5)==0)
-	{
-		fclose (f);
-		return false;
-	}
-	else if (strncmp (buf, "INDET", 5)==0)
-	{
-		printf ("minisat has been interrupted.\n");
-		exit(0);
-	}
-	else
-	{
-		fclose (f);
-		die ("Fatal error. 1st line of minisat's answer unparsed: %s\n", buf);
-	}
-	return false; // make compiler happy
 };
 
 void add_clauses_to_picosat(struct ctx* ctx, struct PicoSAT *p)
@@ -1834,7 +1786,6 @@ bool run_picosat_and_get_solution(struct ctx* ctx)
 
 bool run_SAT_solver_and_get_solution(struct ctx* ctx)
 {
-	//return run_minisat_and_get_solution();
 	return run_picosat_and_get_solution(ctx);
 };
 
@@ -1920,22 +1871,6 @@ void negate_solution_and_add_as_constraint(struct ctx* ctx, int *solution)
 	ctx->clauses_t++;
 };
 
-void minisat_get_all_models(struct ctx* ctx, bool dump_variables)
-{
-	int total=0;
-	while (run_minisat_and_get_solution(ctx))
-	{
-		total++;
-		if (verbose>0 && (total&0xff)==0)
-			printf ("(Heartbeat) %d models already\n", total);
-		if (dump_variables)
-			dump_all_variables(ctx, ctx->dump_internal_variables);
-		negate_solution_and_add_as_constraint(ctx, ctx->solution);
-
-	};
-	printf ("Model count: %d\n", total);
-};
-
 int picosat_get_all_models(struct ctx* ctx, bool dump_variables, bool print_model_count)
 {
 	assert (ctx->maxsat==false);
@@ -1973,7 +1908,6 @@ int picosat_get_all_models(struct ctx* ctx, bool dump_variables, bool print_mode
 
 void get_all_models(struct ctx* ctx, bool dump_variables)
 {
-	//minisat_get_all_models(dump_variables);
 	picosat_get_all_models(ctx, dump_variables, true);
 };
 
