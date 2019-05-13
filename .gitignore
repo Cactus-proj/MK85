@@ -2,4 +2,6 @@ lex.yy.c
 y.tab.*
 *.o
 *.swp
+*.pyc
+libMK85.so
 

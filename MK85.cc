@@ -1950,7 +1950,6 @@ bool run_SAT_solver_and_get_solution(struct ctx* ctx)
 	return run_picosat_and_get_solution(ctx);
 };
 
-// FIXME kill files
 bool run_WBO_solver_and_get_solution(struct ctx* ctx)
 {
 	write_CNF (ctx, "tmp.wcnf");
@@ -1970,13 +1969,18 @@ bool run_WBO_solver_and_get_solution(struct ctx* ctx)
 	char *buf=(char*)xmalloc(buflen);
 	assert(buf);
 
+	bool t;
+
 	FILE* f=fopen ("result.txt", "rt");
 	while (fgets (buf, buflen, f)!=NULL)
 	{
 		if (buf[0]=='s')
 		{
 			if (memcmp (buf, "s UNSAT", 7)==0)
-				return false;
+			{
+				t=false;
+				goto exit;
+			}
 		}
 		else if (buf[0]=='v')
 		{
@@ -1984,11 +1988,15 @@ bool run_WBO_solver_and_get_solution(struct ctx* ctx)
 			ctx->solution=list_of_numbers_to_array(buf+2, ctx->SAT_next_var_no, &total);
 			fill_variables_from_SAT_solver_response(ctx, ctx->solution);
 			fclose (f);
-			return true;
+			t=true;
+			goto exit;
 		};
 	};
-
-	return false; // make compiler happy
+	assert(!"we should not get here");
+exit:
+	unlink ("result.txt");
+	unlink ("tmp.wcnf");
+	return t;
 };
 
 int check_sat(struct ctx* ctx)
