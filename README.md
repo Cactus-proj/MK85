@@ -39,7 +39,7 @@ Aside from SMT-LIB standard, I also added two more commands: (get-all-models) an
 
 ## Non-standard SMT-LIB functions
 
-bvmul_no_overflow, see: https://github.com/DennisYurichev/MK85/blob/master/examples/surd.smt
+bvmul_no_overflow, see: https://github.com/DennisYurichev/SAT_SMT_by_example/blob/master/equations/surd/surd.smt
 
 ## Name
 
@@ -51,7 +51,7 @@ I choose a "MK85" name (after Soviet programmable calculator [Elektronika MK-85]
 ## History
 
 I've written many SAT examples in Python, based on my Python library (or API):
-https://github.com/DennisYurichev/SAT_SMT_article/blob/master/libs/Xu.py
+https://github.com/DennisYurichev/SAT_SMT_by_example/blob/master/libs/SAT_lib.py
 Many SAT Python-based examples has been published in my blog: https://yurichev.com/blog/
 
 And at some point I realised I can do simple SMT-solver, I need only to add parser and keep tabs on variables.
@@ -59,7 +59,7 @@ This is what I did.
 
 Hence, in order to fully understand MK85, you can first try to understand my SAT Python-based examples.
 
-21-Jan-2018: minimize/maximize using Open-WBO solver: https://github.com/DennisYurichev/MK85/blob/master/optimization.md
+21-Jan-2018: minimize/maximize using Open-WBO solver
 
 31-Jan-2018: PicoSAT and incremental SAT. Thanks to incremental SAT, examples involving model counting/enumeration are now way faster, including these:
 https://github.com/DennisYurichev/MK85/blob/master/examples/factorize.smt

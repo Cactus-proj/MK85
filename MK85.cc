@@ -17,6 +17,7 @@
 
 #include "API.h"
 #include "MK85.hh"
+#include "Tseitin.hh"
 #include "utils.hh"
 
 extern "C"
@@ -42,14 +43,9 @@ struct SMT_var* gen_shift_left(struct ctx* ctx, struct SMT_var* X, unsigned int 
 struct SMT_var* gen_shift_right(struct ctx* ctx, struct SMT_var* X, unsigned int cnt, int SAT_var_new);
 struct SMT_var* gen_zero_extend(struct ctx* ctx, struct SMT_var *in, int zeroes_to_add);
 struct SMT_var* gen_repeat(struct ctx* ctx, struct SMT_var *in, int times);
-void add_Tseitin_AND(struct ctx* ctx, int a, int b, int out);
-void add_Tseitin_EQ(struct ctx* ctx, int v1, int v2);
-void add_Tseitin_OR (struct ctx* ctx, int a, int b, int out);
-void add_Tseitin_OR_list(struct ctx* ctx, int var, int width, int var_out);
 void print_expr(struct expr* e);
 const char* op_name(enum OP op);
 struct SMT_var* gen_BVADD(struct ctx* ctx, struct SMT_var* v1, struct SMT_var* v2);
-void add_Tseitin_ITE_BV (struct ctx* ctx, int s, int t, int f, int x, int width);
 void assure_TY_BOOL(const char* func, struct SMT_var* v);
 void assure_TY_BITVEC(const char* func, struct SMT_var* v);
 void assure_eq_widths(const char *name, struct SMT_var* v1, struct SMT_var* v2);
@@ -384,9 +380,6 @@ void print_expr(struct expr* e)
 	}
 };
 
-// FIXME:
-//static char expr_to_string_buf[1024000]; // YES
-
 // FIXME this meanness
 std::string cpp_expr_to_string(struct expr* e)
 {
@@ -680,12 +673,6 @@ struct SMT_var* gen_const(struct ctx* ctx, uint64_t val, int width)
 	return rt;
 }
 
-void add_Tseitin_NOT(struct ctx* ctx, int v1, int v2)
-{
-	add_clause2 (ctx, -v1, -v2);
-	add_clause2 (ctx, v1, v2);
-}
-
 struct SMT_var* gen_NOT(struct ctx* ctx, struct SMT_var* v)
 {
 	assure_TY_BOOL("not", v);
@@ -733,23 +720,6 @@ struct SMT_var* gen_BVNEG(struct ctx* ctx, struct SMT_var* v)
 
 	add_comment (ctx, "gen_BVNEG");
 	return gen_BVADD(ctx, gen_BVNOT(ctx, v), gen_const(ctx, 1, v->width));
-};
-
-void add_Tseitin_XOR(struct ctx* ctx, int v1, int v2, int v3)
-{
-	add_comment (ctx, "%s %d=%d^%d", __FUNCTION__, v3, v1, v2);
-	add_clause3 (ctx, -v1, -v2, -v3);
-	add_clause3 (ctx, v1, v2, -v3);
-	add_clause3 (ctx, v1, -v2, v3);
-	add_clause3 (ctx, -v1, v2, v3);
-};
-
-void add_Tseitin_OR2(struct ctx* ctx, int v1, int v2, int var_out)
-{
-	add_comment (ctx, "%s %d=%d|%d", __FUNCTION__, var_out, v1, v2);
-	add_clause3(ctx, v1, v2, -var_out);
-	add_clause2(ctx, -v1, var_out);
-	add_clause2(ctx, -v2, var_out);
 };
 
 void add_FA(struct ctx* ctx, int a, int b, int cin, int s, int cout)
@@ -1021,15 +991,6 @@ void gen_BVSUBGE(struct ctx* ctx, struct SMT_var* enable, struct SMT_var* v1, st
 	*output=gen_ITE(ctx, enable, gen_ITE(ctx, *cond, diff, v1), v1);
 };
 
-void add_Tseitin_BV_is_zero (struct ctx* ctx, int SAT_var, int width, int SAT_var_out)
-{
-	// all bits in BV are zero?
-
-	struct SMT_var *tmp=create_internal_variable(ctx, "tmp", TY_BOOL, 1); // FIXME ++
-	add_Tseitin_OR_list(ctx, SAT_var, width, tmp->SAT_var);
-	add_Tseitin_NOT(ctx, tmp->SAT_var, SAT_var_out);
-};
-
 void gen_divisor (struct ctx* ctx, struct SMT_var* divident, struct SMT_var* divisor, struct SMT_var** q, struct SMT_var** r)
 {
 	assure_TY_BITVEC("divident", divident);
@@ -1154,23 +1115,6 @@ struct SMT_var* gen_BVXOR(struct ctx* ctx, struct SMT_var* v1, struct SMT_var* v
 	return rt;
 };
 
-// as in Tseitin transformations.
-// return=var OR var+1 OR ... OR var+width-1
-void add_Tseitin_OR_list(struct ctx* ctx, int var, int width, int var_out)
-{
-	add_comment (ctx, "%s(var=%d, width=%d, var_out=%d)", __FUNCTION__, var, width, var_out);
-	class clause c;
-	c.type=HARD_CLASUE;
-	for (int i=var; i<var+width; i++)
-		c.li.push_back(i);
-	c.li.push_back(-var_out);
-	ctx->clauses.push_back(c);
-	ctx->clauses_t++;
-
-	for (int i=0; i<width; i++)
-		add_clause2(ctx, -(var+i), var_out);
-};
-
 struct SMT_var* gen_OR_list(struct ctx* ctx, int var, int width)
 {
 	struct SMT_var* rt=create_internal_variable(ctx, "internal", TY_BOOL, 1);
@@ -1222,14 +1166,6 @@ struct SMT_var* gen_NEQ(struct ctx* ctx, struct SMT_var* v1, struct SMT_var* v2)
 	return gen_NOT(ctx, gen_EQ(ctx, v1,v2));
 };
 
-void add_Tseitin_AND(struct ctx* ctx, int a, int b, int out)
-{
-	add_comment (ctx, "%s %d=%d&%d", __FUNCTION__, out, a, b);
-	add_clause3 (ctx, -a, -b, out);
-	add_clause2 (ctx, a, -out);
-	add_clause2 (ctx, b, -out);
-};
-
 struct SMT_var* gen_AND(struct ctx* ctx, struct SMT_var* v1, struct SMT_var* v2)
 {
 	struct SMT_var* rt=create_internal_variable(ctx, "internal", TY_BOOL, 1);
@@ -1239,11 +1175,6 @@ struct SMT_var* gen_AND(struct ctx* ctx, struct SMT_var* v1, struct SMT_var* v2)
 	return rt;
 };
 
-void add_Tseitin_mult_by_bit(struct ctx* ctx, int width, int SAT_var_in, int SAT_var_out, int SAT_var_bit)
-{
-	for (int i=0; i<width; i++)
-		add_Tseitin_AND(ctx, SAT_var_in+i, SAT_var_bit, SAT_var_out+i);
-};
 /*
 struct SMT_var* gen_mult_by_bit(struct SMT_var *in, struct SMT_var* bit)
 {
@@ -1256,25 +1187,6 @@ struct SMT_var* gen_mult_by_bit(struct SMT_var *in, struct SMT_var* bit)
 	return rt;
 };
 */
-// v1=v2 always!
-void add_Tseitin_EQ(struct ctx* ctx, int v1, int v2)
-{
-	add_clause2 (ctx, -v1, v2);
-	add_clause2 (ctx, v1, -v2);
-}
-
-// FIXME rename _BV
-void add_Tseitin_EQ_bitvecs(struct ctx* ctx, int width, int v1, int v2)
-{
-	for (int i=0; i<width; i++)
-		add_Tseitin_EQ(ctx, v1+i, v2+i);
-}
-
-void add_Tseitin_bitvec_eq_to_bool(struct ctx* ctx, int width, int bv, int b)
-{
-	for (int i=0; i<width; i++)
-		add_Tseitin_EQ(ctx, bv+i, b);
-}
 
 void fix_BV_to_zero (struct ctx* ctx, int v, int width)
 {
@@ -1287,7 +1199,7 @@ struct SMT_var* gen_zero_extend(struct ctx* ctx, struct SMT_var *in, int zeroes_
 	int final_width=in->width+zeroes_to_add;
 	struct SMT_var* rt=create_internal_variable(ctx, "zero_extended", TY_BITVEC, final_width);
 
-	add_Tseitin_EQ_bitvecs(ctx, in->width, in->SAT_var, rt->SAT_var);
+	add_Tseitin_EQ_BV(ctx, in->width, in->SAT_var, rt->SAT_var);
 	fix_BV_to_zero (ctx, rt->SAT_var + in->width, zeroes_to_add);
 
 	return rt;
@@ -1299,7 +1211,7 @@ struct SMT_var* gen_repeat_from_SAT_var(struct ctx* ctx, int SAT_var, int width,
 	struct SMT_var* rt=create_internal_variable(ctx, "repeat", TY_BITVEC, final_width);
 
 	for (int i=0; i<times; i++)
-		add_Tseitin_EQ_bitvecs(ctx, width, SAT_var, rt->SAT_var + width*i);
+		add_Tseitin_EQ_BV(ctx, width, SAT_var, rt->SAT_var + width*i);
 
 	return rt;
 };
@@ -1318,7 +1230,7 @@ struct SMT_var* gen_shift_left(struct ctx* ctx, struct SMT_var* X, unsigned int 
 
 	fix_BV_to_zero(ctx, rt->SAT_var, cnt);
 
-	add_Tseitin_EQ_bitvecs(ctx, w-cnt, rt->SAT_var+cnt, X->SAT_var);
+	add_Tseitin_EQ_BV(ctx, w-cnt, rt->SAT_var+cnt, X->SAT_var);
 
 	return rt;
 };
@@ -1334,7 +1246,7 @@ struct SMT_var* gen_shift_right(struct ctx* ctx, struct SMT_var* X, unsigned int
 	add_Tseitin_bitvec_eq_to_bool(ctx, cnt, rt->SAT_var+w-cnt, SAT_var_new);
 	//fix_BV_to_zero(rt->SAT_var+w-cnt, cnt);
 
-	add_Tseitin_EQ_bitvecs(ctx, w-cnt, rt->SAT_var, X->SAT_var+cnt);
+	add_Tseitin_EQ_BV(ctx, w-cnt, rt->SAT_var, X->SAT_var+cnt);
 	return rt;
 };
 
@@ -1442,7 +1354,7 @@ struct SMT_var* gen_BVASHR (struct ctx* ctx, struct SMT_var* X, struct SMT_var* 
 struct SMT_var* gen_extract(struct ctx* ctx, struct SMT_var *v, unsigned begin, unsigned width)
 {
 	struct SMT_var* rt=create_internal_variable(ctx, "extracted", TY_BITVEC, width);
-	add_Tseitin_EQ_bitvecs(ctx, width, rt->SAT_var, v->SAT_var+begin);
+	add_Tseitin_EQ_BV(ctx, width, rt->SAT_var, v->SAT_var+begin);
 
 	return rt;
 };
@@ -1485,13 +1397,6 @@ struct SMT_var* gen_BVMUL(struct ctx* ctx, struct SMT_var* X, struct SMT_var* Y,
 	return gen_extract(ctx, product, 0, w);
 };
 
-void add_Tseitin_OR (struct ctx* ctx, int a, int b, int out)
-{
-	add_clause3 (ctx, a, b, -out);
-	add_clause2 (ctx, -a, out);
-	add_clause2 (ctx, -b, out);
-};
-
 struct SMT_var* gen_OR(struct ctx* ctx, struct SMT_var* v1, struct SMT_var* v2)
 {
 	struct SMT_var* rt=create_internal_variable(ctx, "internal", TY_BOOL, 1);
@@ -1501,23 +1406,6 @@ struct SMT_var* gen_OR(struct ctx* ctx, struct SMT_var* v1, struct SMT_var* v2)
 	add_Tseitin_OR (ctx, v1->SAT_var, v2->SAT_var, rt->SAT_var);
 
 	return rt;
-};
-
-// selector, true, false, x (output)
-void add_Tseitin_ITE (struct ctx* ctx, int s, int t, int f, int x)
-{
-	add_comment (ctx, __FUNCTION__);
-        // as found by my util 
-        add_clause3(ctx, -s, -t, x);
-        add_clause3(ctx, -s, t, -x);
-        add_clause3(ctx, s, -f, x);
-	add_clause3(ctx, s, f, -x);
-};
-
-void add_Tseitin_ITE_BV (struct ctx* ctx, int s, int t, int f, int x, int width)
-{
-	for (int i=0; i<width; i++)
-		add_Tseitin_ITE(ctx, s, t+i, f+i, x+i);
 };
 
 struct SMT_var* gen_ITE(struct ctx* ctx, struct SMT_var* sel, struct SMT_var* t, struct SMT_var* f)
@@ -1724,7 +1612,7 @@ void create_assert (struct ctx* ctx, struct expr* e)
 
 #if 0
 	// small optimization, however, can't get serious boost...
-	// if expression has form (assert (= x y)), use add_Tseitin_EQ_bitvecs here
+	// if expression has form (assert (= x y)), use add_Tseitin_EQ_BV here
 	if (e->node_type==EXPR_BINARY && e->op==OP_EQ)
 	{
 		struct SMT_var *op1=gen(ctx, e->op1);
@@ -1736,7 +1624,7 @@ void create_assert (struct ctx* ctx, struct expr* e)
 */
 		assure_eq_widths(__FUNCTION__, op1, op2);
 
-		add_Tseitin_EQ_bitvecs(ctx, op1->width, op1->SAT_var, op2->SAT_var);
+		add_Tseitin_EQ_BV(ctx, op1->width, op1->SAT_var, op2->SAT_var);
 		return;
 	}
 #endif

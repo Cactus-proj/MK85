@@ -4,19 +4,22 @@ COPT=-Wall -g -c -O3 -std=c++11 -fPIC
 
 all: MK85 libMK85.so API_example1
 
-MK85: lex.yy.o y.tab.o MK85.o utils.o picosat.o
+MK85: lex.yy.o y.tab.o MK85.o utils.o picosat.o Tseitin.o
 	#g++ MK85.o y.tab.o lex.yy.o utils.o -L/usr/local/lib/ -g -pg -o MK85
 	#g++ -fprofile-arcs -ftest-coverage MK85.o y.tab.o lex.yy.o utils.o picosat.o -L/usr/local/lib/ -g -o MK85
-	g++ MK85.o y.tab.o lex.yy.o utils.o picosat.o -L/usr/local/lib/ -g -o MK85
+	g++ MK85.o y.tab.o lex.yy.o utils.o picosat.o Tseitin.o -L/usr/local/lib/ -g -o MK85
 
-libMK85.so: MK85.o utils.o picosat.o
+libMK85.so: MK85.o utils.o picosat.o Tseitin.o
 	#g++ MK85.o y.tab.o lex.yy.o utils.o -L/usr/local/lib/ -g -pg -o MK85
 	#g++ -fprofile-arcs -ftest-coverage -shared MK85.o y.tab.o lex.yy.o utils.o picosat.o -L/usr/local/lib/ -g -o libMK85.so
-	g++ -shared MK85.o y.tab.o lex.yy.o utils.o picosat.o -L/usr/local/lib/ -g -o libMK85.so
+	g++ -shared MK85.o y.tab.o lex.yy.o utils.o picosat.o Tseitin.o -L/usr/local/lib/ -g -o libMK85.so
 
 picosat.o: picosat/picosat.h picosat/picosat.c
 	gcc $(COPT) picosat/picosat.c
 	#gcc $(COPT) -DNDEBUG picosat/picosat.c
+
+Tseitin.o: Tseitin.cc Tseitin.hh
+	g++ $(COPT) Tseitin.cc
 
 utils.o: utils.cc utils.hh
 	g++ $(COPT) utils.cc

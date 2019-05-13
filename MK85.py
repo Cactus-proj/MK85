@@ -1,5 +1,5 @@
 from ctypes import *
-import sys
+import sys, os.path
 
 def And (*args):
     assert len(args) >= 2
@@ -172,10 +172,10 @@ class MK85:
 
     def __init__(self, verbose=0):
         for d in sys.path:
-            try:
-                self.lib=CDLL(d+"/MK85/libMK85.so")
-            except:
-                pass
+            fname=d+"/MK85/libMK85.so"
+            if os.path.exists(fname):
+                self.lib=CDLL(fname)
+                break
 
         if self.lib==None:
             print "Error: Can't find libMK85.so"

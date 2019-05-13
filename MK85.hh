@@ -111,3 +111,10 @@ struct expr
 void get_model(struct ctx* ctx);
 void get_all_models(struct ctx* ctx, bool dump_variables);
 
+void add_clause1(struct ctx* ctx, int v1);
+void add_clause2(struct ctx* ctx, int v1, int v2);
+void add_clause3(struct ctx* ctx, int v1, int v2, int v3);
+void add_clause4(struct ctx* ctx, int v1, int v2, int v3, int v4);
+void add_comment(struct ctx* ctx, const char* fmt, ...);
+struct SMT_var* create_internal_variable(struct ctx* ctx, const char* prefix, enum TY type, int width);
+
