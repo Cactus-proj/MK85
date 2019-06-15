@@ -37,7 +37,7 @@ struct SMT_var
 	std::string id; // name
 	int SAT_var; // in SAT instance
 	int width; // in bits, 1 for bool
-	// TODO: uint64_t? bitmap?
+	// TODO: bitmap?
 	uint64_t val; // what we've got from from SAT-solver's results. 0/1 for Bool
 	struct expr* e; // expression "connected" to the variable, can be printed for debugging purposes
 };

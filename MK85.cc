@@ -340,17 +340,17 @@ void print_expr(struct expr* e)
 			return;
 
 		case EXPR_ZERO_EXTEND:
-			printf ("(ZEXT by %d bits: ", e->const_val);
+			printf ("(ZEXT by %lld bits: ", e->const_val);
 			print_expr(e->op1);
 			printf (")");
 			return;
 		case EXPR_REPEAT:
-			printf ("(repeat %d times: ", e->const_val);
+			printf ("(repeat %lld times: ", e->const_val);
 			print_expr(e->op1);
 			printf (")");
 			return;
 		case EXPR_EXTRACT:
-			printf ("(extract, start=%d width=%d bits: ", e->const_val, e->width);
+			printf ("(extract, start=%lld width=%d bits: ", e->const_val, e->width);
 			print_expr(e->op1);
 			printf (")");
 			return;
@@ -397,19 +397,19 @@ std::string cpp_expr_to_string(struct expr* e)
 			return std::string(tbuf);
 
 		case EXPR_ZERO_EXTEND:
-			sprintf (tbuf, "(ZEXT by %d bits: ", e->const_val);
+			sprintf (tbuf, "(ZEXT by %lld bits: ", e->const_val);
 			rt=rt+std::string(tbuf);
 			rt=rt+cpp_expr_to_string(e->op1);
 			rt=rt+")";
 			return rt;
 		case EXPR_REPEAT:
-			sprintf (tbuf, "(repeat %d times: ", e->const_val);
+			sprintf (tbuf, "(repeat %lld times: ", e->const_val);
 			rt=rt+std::string(tbuf);
 			rt=rt+cpp_expr_to_string(e->op1);
 			rt=rt+")";
 			return rt;
 		case EXPR_EXTRACT:
-			sprintf (tbuf, "(extract, start=%d width=%d bits: ", e->const_val, e->width);
+			sprintf (tbuf, "(extract, start=%lld width=%d bits: ", e->const_val, e->width);
 			rt=rt+std::string(tbuf);
 			rt=rt+cpp_expr_to_string(e->op1);
 			rt=rt+")";
@@ -481,10 +481,10 @@ void dump_all_variables(struct ctx* ctx, bool dump_internal)
 		else if (v->type==TY_BITVEC)
 		{
 			if (dump_internal==false)
-  				printf ("\t(define-fun %s () (_ BitVec %d) (_ bv%u %d)) ; 0x%x\n",
+  				printf ("\t(define-fun %s () (_ BitVec %d) (_ bv%llu %d)) ; 0x%llx\n",
 					v->id.c_str(), v->width, v->val, v->width, v->val);
 			else
-  				printf ("\t(define-fun %s () (_ BitVec %d) (_ bv%u %d)) ; 0x%x SAT_var=%d\n",
+  				printf ("\t(define-fun %s () (_ BitVec %d) (_ bv%llu %d)) ; 0x%llx SAT_var=%d\n",
 					v->id.c_str(), v->width, v->val, v->width, v->val, v->SAT_var);
 		}
 		else
@@ -649,7 +649,7 @@ void add_comment(struct ctx* ctx, const char* fmt, ...)
 	//ctx->clauses.push_front(c);
 };
 
-struct SMT_var* gen_const(struct ctx* ctx, uint64_t val, int width)
+struct SMT_var* gen_const(struct ctx* ctx, uint64_t val, unsigned width)
 {
 	if (verbose)
 		printf ("%s(0x%" PRIx64 ", %d) begin\n", __FUNCTION__, val, width);
@@ -1329,7 +1329,7 @@ struct SMT_var* gen_shifter (struct ctx* ctx, struct SMT_var* X, struct SMT_var*
 
 	if (popcount64c (w)!=1)
 	{
-		// X is not in 2^n form
+		// if X is not in 2^n form
 		rt=gen_extract (ctx, rt, 0, w);
 	};
 
@@ -1636,8 +1636,7 @@ void create_assert (struct ctx* ctx, struct expr* e)
 	add_clause1 (ctx, v->SAT_var); // "ground" v to True
 };
 
-// TODO bool
-void create_min_max (struct ctx* ctx, struct expr* e, int min_max)
+void create_min_max (struct ctx* ctx, struct expr* e, bool min_max)
 {
 	if (ctx->create_min_max_called)
 		die ("Due to limitations of MK85, only one minimize/maximize command is allowed\n");
@@ -1696,15 +1695,17 @@ void write_CNF(struct ctx* ctx, const char *fname)
 	fclose (f);
 };
 
-uint64_t SAT_solution_to_value(int* a, int w)
+uint64_t SAT_solution_to_value(int* a, unsigned w)
 {
 	if (verbose)
 		printf ("%s(w=%d)\n", __FUNCTION__, w);
 	uint64_t rt=0;
-	for (int i=0; i<w; i++)
+	for (unsigned i=0; i<w; i++)
 		if (a[i]>0)
 		{
-			rt|=1UL<<i;
+			if (verbose)
+				printf ("%s() i=%d\n", __FUNCTION__, i);
+			rt|=1ULL<<i;
 		}
 	if (verbose)
 		printf ("%s() -> 0x%" PRIx64 "\n", __FUNCTION__, rt);
@@ -1727,7 +1728,7 @@ void fill_variables_from_SAT_solver_response(struct ctx* ctx, int *array)
 void add_clauses_to_picosat(struct ctx* ctx, struct PicoSAT *p)
 {
 	if (verbose)
-		printf ("%s() begin. ctx->clauses.size()=%lld\n", __FUNCTION__, ctx->clauses.size());
+		printf ("%s() begin. ctx->clauses.size()=%zu\n", __FUNCTION__, ctx->clauses.size());
 
 	for (auto c : ctx->clauses)
 	{

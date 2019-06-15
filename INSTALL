@@ -1,4 +1,4 @@
-I only tested this on Linux.
+I only tested this on Linux and Cygwin.
 No idea if it will work on another platforms.
 
 Compilation: install flex, bison, run "make", "sudo make install".

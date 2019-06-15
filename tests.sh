@@ -43,6 +43,7 @@ fi
 ./MK85 tests/bvneg_count_fixpoints.smt > tmp && diff tmp tests/bvneg_count_fixpoints.correct
 
 ./MK85 tests/bvshl2_test.smt > tmp && diff tmp tests/bvshl2_test.correct
+./MK85 tests/bvshl64_test.smt > tmp && diff tmp tests/bvshl64_test.correct
 ./MK85 tests/bvlshr2_test.smt > tmp && diff tmp tests/bvlshr2_test.correct
 ./MK85 tests/bvlshr_10.smt > tmp && diff tmp tests/bvlshr_10.correct
 
