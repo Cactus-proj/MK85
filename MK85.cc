@@ -1646,7 +1646,7 @@ void create_min_max (struct ctx* ctx, struct expr* e, bool min_max)
 	assure_TY_BITVEC(__FUNCTION__, v);
 
 	// if "minimize", negate input value:
-	if (min_max==0)
+	if (min_max==false)
 		v=gen_BVNEG(ctx, v);
 
 	add_comment (ctx, "%s(min_max=%d) id=%s var=%d", __FUNCTION__, min_max, v->id.c_str(), v->SAT_var);
