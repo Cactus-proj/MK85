@@ -219,6 +219,8 @@ class MK85:
         self.lib.get_variable_val.argtypes=[c_void_p, c_void_p]
         self.lib.get_variable_val.restype=c_uint64
 
+	self.lib.create_min_max.argtypes=[c_void_p, c_void_p, c_bool]
+
         self.lib.count_models.argtypes=[c_void_p]
         self.lib.count_models.restype=c_uint
 
@@ -268,6 +270,12 @@ class MK85:
         for i in range(len(args)-1):
             self.lib.set_next(args[i].expr, args[i+1].expr)
         return expr(self.lib, self.ctx, self.lib.create_distinct_expr(args[0].expr))
+
+    def minimize(self, e):
+        self.lib.create_min_max(self.ctx, e.expr, False)
+
+    def maximize(self, e):
+        self.lib.create_min_max(self.ctx, e.expr, True)
 
     def BVMulNoOverflow (self, op1, op2):
         e=self.lib.create_bin_expr(MK85.OP_BVMUL_NO_OVERFLOW, op1.expr, op2.expr)

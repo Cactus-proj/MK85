@@ -1,0 +1,5 @@
+sat
+(model
+	(define-fun result () (_ BitVec 16) (_ bv4 16)) ; 0x4
+	(define-fun x () (_ BitVec 16) (_ bv3 16)) ; 0x3
+)

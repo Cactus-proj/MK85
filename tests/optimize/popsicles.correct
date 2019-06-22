@@ -1,0 +1,8 @@
+sat
+(model
+	(define-fun box1pop () (_ BitVec 16) (_ bv0 16)) ; 0x0
+	(define-fun box3pop () (_ BitVec 16) (_ bv1 16)) ; 0x1
+	(define-fun box5pop () (_ BitVec 16) (_ bv2 16)) ; 0x2
+	(define-fun cost_total () (_ BitVec 16) (_ bv8 16)) ; 0x8
+	(define-fun pop_total () (_ BitVec 16) (_ bv13 16)) ; 0xd
+)

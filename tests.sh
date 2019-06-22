@@ -56,6 +56,10 @@ fi
 
 ./MK85 tests/bvslt_test.smt > tmp && diff tmp tests/bvslt_test.correct
 
+./MK85 tests/optimize/1959_AHSME_Problem_8.smt > tmp && diff tmp tests/optimize/1959_AHSME_Problem_8.correct
+./MK85 tests/optimize/assign_problem.smt > tmp && diff tmp tests/optimize/assign_problem.correct
+./MK85 tests/optimize/popsicles.smt > tmp && diff tmp tests/optimize/popsicles.correct
+
 rm tmp
 
 python tst1.py

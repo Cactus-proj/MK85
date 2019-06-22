@@ -217,6 +217,8 @@ int main(int argc, char *argv[])
 			set_verbose(2);
 		else if (strcmp(argv[i], "--v")==0)
 			set_verbose(1);
+		else if (strcmp(argv[i], "--open-wbo")==0)
+			ctx->OpenWBO=true;
 		else
 		{
 			die ("Unknown switch: %s\n", argv[i]);

@@ -510,6 +510,8 @@ uint64_t get_variable_val(struct ctx* ctx, char* id)
 	struct SMT_var* v=find_variable(ctx, std::string(id));
 	if (v==NULL)
 		die ("%s() can't find variable %s\n", __FUNCTION__, id);
+	if (verbose)
+		printf ("%s(..., %s) -> %lld\n", __FUNCTION__, id, v->val);
 	return v->val;
 };
 
@@ -1642,18 +1644,27 @@ void create_min_max (struct ctx* ctx, struct expr* e, bool min_max)
 		die ("Due to limitations of MK85, only one minimize/maximize command is allowed\n");
 
 	struct SMT_var* v=gen(ctx, e);
-
 	assure_TY_BITVEC(__FUNCTION__, v);
 
-	// if "minimize", negate input value:
-	if (min_max==false)
-		v=gen_BVNEG(ctx, v);
+	// FIXME: carry ripple, etc
+	if (ctx->OpenWBO)
+	{
+		// if "minimize", negate input value:
+		if (min_max==false)
+			v=gen_BVNEG(ctx, v);
 
-	add_comment (ctx, "%s(min_max=%d) id=%s var=%d", __FUNCTION__, min_max, v->id.c_str(), v->SAT_var);
+		add_comment (ctx, "%s(min_max=%d) id=%s var=%d", __FUNCTION__, min_max, v->id.c_str(), v->SAT_var);
 
-	// maximize always. if we need to minimize, $v$ is already negated at this point:
-	for (int i=0; i<v->width; i++)
-		add_soft_clause1(ctx, /* weight */ 1UL<<i, v->SAT_var+i);
+		// maximize always. if we need to minimize, $v$ is already negated at this point:
+		for (int i=0; i<v->width; i++)
+			add_soft_clause1(ctx, /* weight */ 1UL<<i, v->SAT_var+i);
+	}
+	else
+	{
+		ctx->maxsat=true;
+		ctx->min_max_var=v;
+		ctx->min_or_max=min_max;
+	};
 
 	ctx->create_min_max_called=true;
 };
@@ -1722,6 +1733,8 @@ void fill_variables_from_SAT_solver_response(struct ctx* ctx, int *array)
 			continue;
 
 		v->val=SAT_solution_to_value(&array[v->SAT_var-1], v->width);
+		if (verbose>0)
+			printf ("%s() v->SAT_var=%d, v->width=%d, v->val=%lld\n", __FUNCTION__, v->SAT_var, v->width, v->val);
 	};
 };
 
@@ -1792,6 +1805,8 @@ bool run_SAT_solver_and_get_solution(struct ctx* ctx)
 
 bool run_WBO_solver_and_get_solution(struct ctx* ctx)
 {
+	if (verbose>0)
+		printf ("%s() begin\n", __FUNCTION__);
 	write_CNF (ctx, "tmp.wcnf");
 
 	unlink ("result.txt");
@@ -1839,12 +1854,123 @@ exit:
 	return t;
 };
 
+// poor man's MaxSMT
+bool run_poor_mans_MaxSMT(struct ctx* ctx)
+{
+	if (verbose>0)
+		printf ("%s() begin\n", __FUNCTION__);
+	assert (ctx->maxsat==true);
+	struct PicoSAT *p=picosat_init ();
+
+	add_clauses_to_picosat(ctx, p);
+
+	if (ctx->write_CNF_file)
+	{
+		write_CNF(ctx, "tmp.cnf");
+		printf ("CNF file written to tmp.cnf\n");
+	};
+
+	int array[ctx->min_max_var->width];
+	int res;
+	for (int idx=ctx->min_max_var->width-1; idx>=0; idx--)
+	{
+		array[idx]=ctx->min_or_max==false ? 0 : 1;
+		if (ctx->min_or_max==false)
+		{
+			if (verbose>0)
+				printf ("idx=%d trying false\n", idx);
+			picosat_assume (p, -(ctx->min_max_var->SAT_var+idx));
+		}
+		else
+		{
+			if (verbose>0)
+				printf ("idx=%d trying true\n", idx);
+			picosat_assume (p, ctx->min_max_var->SAT_var+idx);
+		};
+
+		res=picosat_sat (p,-1);
+		if (res==10)
+		{
+			if (verbose>0)
+				printf ("got SAT\n");
+			if (idx!=0)
+			{
+				if (ctx->min_or_max==false)
+					picosat_add (p, -(ctx->min_max_var->SAT_var+idx));
+				else
+					picosat_add (p, ctx->min_max_var->SAT_var+idx);
+				picosat_add (p, 0);
+			}
+			continue;
+		};
+		if (verbose>0)
+			printf ("got UNSAT\n");
+		assert (res==20);
+
+		array[idx]=ctx->min_or_max==false ? 1 : 0;
+		if (ctx->min_or_max==false)
+		{
+			if (verbose>0)
+				printf ("idx=%d trying true\n", idx);
+			picosat_assume (p, ctx->min_max_var->SAT_var+idx);
+		}
+		else
+		{
+			if (verbose>0)
+				printf ("idx=%d trying false\n", idx);
+			picosat_assume (p, -(ctx->min_max_var->SAT_var+idx));
+		};
+
+		res=picosat_sat (p,-1);
+		if (res==10)
+		{
+			if (verbose>0)
+				printf ("got SAT\n");
+			if (idx!=0)
+			{
+				if (ctx->min_or_max==false)
+					picosat_add (p, ctx->min_max_var->SAT_var+idx);
+				else
+					picosat_add (p, -(ctx->min_max_var->SAT_var+idx));
+				picosat_add (p, 0);
+			};
+		}
+		else if (res==20)
+		{
+			if (verbose>0)
+			{
+				printf ("got UNSAT\n");
+				printf ("%s() begin -> false\n", __FUNCTION__);
+			};
+			return false;
+		}
+		else
+		{
+			assert(0);
+		};
+	};
+	// must have a solution at this point
+	fill_variables_from_picosat(ctx, p);
+	// construct a value from array[]:
+	ctx->min_max_var->val=SAT_solution_to_value(array, ctx->min_max_var->width);
+	if (verbose>0)
+	{
+		printf ("%s() begin -> true, val=%llu\n", __FUNCTION__, ctx->min_max_var->val);
+	};
+	return true;
+};
+
 int check_sat(struct ctx* ctx)
 {
 	bool rt;
 
 	if (ctx->maxsat)
-		rt=run_WBO_solver_and_get_solution(ctx);
+	{
+		if (ctx->OpenWBO)
+			rt=run_WBO_solver_and_get_solution(ctx);
+		else
+			rt=run_poor_mans_MaxSMT(ctx);
+	}
 	else
 		rt=run_SAT_solver_and_get_solution(ctx);
 
@@ -1927,6 +2053,8 @@ struct ctx* MK85_init()
 	ctx->dump_internal_variables=false;
 	ctx->write_CNF_file=false;
 	//ctx->write_CNF_file=true;
+	ctx->OpenWBO=false;
+	//ctx->OpenWBO=true;
 	ctx->clauses_t=0;
 	ctx->max_weight=0;
 	ctx->maxsat=false;

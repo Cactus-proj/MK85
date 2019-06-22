@@ -55,6 +55,7 @@ struct ctx
 	// TODO: document them
 	bool dump_internal_variables;
 	bool write_CNF_file;
+	bool OpenWBO;
 
 	int clauses_t;
 	std::list<class clause> clauses;
@@ -62,6 +63,8 @@ struct ctx
 	uint32_t max_weight;
 	bool maxsat;
 
+	struct SMT_var* min_max_var;
+	bool min_or_max;
 	bool create_min_max_called;
 
 	bool sat;
