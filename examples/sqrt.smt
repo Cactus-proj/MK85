@@ -8,6 +8,7 @@
 (assert (bvult x #x00010000))
 
 ; N.B.: MK85 has no idea about square roots!
+; nor about Newton's method, etc
 (assert (= (bvmul x x) out))
 
 (check-sat)

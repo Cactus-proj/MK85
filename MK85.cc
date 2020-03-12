@@ -380,7 +380,7 @@ void print_expr(struct expr* e)
 	}
 };
 
-// FIXME this meanness
+// FIXME this UZHOS
 std::string cpp_expr_to_string(struct expr* e)
 {
 	assert(e);

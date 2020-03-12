@@ -41,7 +41,7 @@ MK85.o: MK85.cc
 	g++ $(COPT) MK85.cc
 
 API_example1: API_example1.c
-	gcc API_example1.c -o API_example1 libMK85.so 
+	g++ API_example1.c -o API_example1 libMK85.so 
 
 install:
 	mkdir -p /usr/lib/python2.7/dist-packages/MK85
@@ -51,8 +51,12 @@ install:
 	#touch /usr/lib/python2.7/dist-packages/MK85/__init__.py
  
 clean:
-	rm *.o
-	rm lex.yy.c
-	rm y.tab.c
-	rm y.tab.h
+	rm -f API_example1
+	rm -f MK85
+	rm -f *.o
+	rm -f *.so
+	rm -f *.pyc
+	rm -f lex.yy.c
+	rm -f y.tab.c
+	rm -f y.tab.h
 
