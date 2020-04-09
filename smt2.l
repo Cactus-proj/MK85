@@ -85,7 +85,17 @@ bv[0-9]+	{
 			return T_CONST;
 		}
 
-[a-zA-Z_]+[a-zA-Z0-9]* 	{
+true    	{
+			yylval.e=create_const_expr(TY_BOOL, /*val*/ 1, /*width*/ 1);
+			return T_CONST;
+		}
+
+false    	{
+			yylval.e=create_const_expr(TY_BOOL, /*val*/ 0, /*width*/ 1);
+			return T_CONST;
+		}
+
+[a-zA-Z_]+[a-zA-Z0-9_]* 	{
 			yylval.text=xstrdup(yytext);
 			return T_ID;
 		}
