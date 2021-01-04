@@ -1,5 +1,5 @@
 ; prove that x+x = 2x
-; must be unsat, of coursee
+; must be unsat, of course
 
 (set-logic QF_BV)
 (declare-fun x () (_ BitVec 32))
