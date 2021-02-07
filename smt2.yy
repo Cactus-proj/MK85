@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdint.h>
 #include <assert.h>
 
 #include <string>
@@ -21,7 +22,7 @@ void yyerror(const char *);
 %union
 {
 	char* text;
-	int i;
+	uint64_t i;
 	struct expr* e;
 }
 

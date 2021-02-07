@@ -1,0 +1,5 @@
+sat
+(model
+	(define-fun a () (_ BitVec 64) (_ bv18422743710865577592 64)) ; 0xffaabbcc12345678
+	(define-fun b () (_ BitVec 64) (_ bv18422743710865577592 64)) ; 0xffaabbcc12345678
+)

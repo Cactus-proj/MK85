@@ -1,5 +1,4 @@
-#!/usr/bin/python
-
+#!/usr/bin/env python3
 from MK85 import *
 
 # MK85 uses logical shift right for Python operator >>, so here is it as is...
@@ -34,9 +33,9 @@ def tst1():
     x1=s.BitVec('x1', 64)
     s.add(bitrev64(bitrev64_unoptimized(x1))!=x1)
     if s.check():
-        print "tst1(): sat"
+        print ("tst1(): sat")
         m=s.model()
-        print "x1=0x%x" % m["x1"]
+        print ("x1=0x%x" % m["x1"])
 
 def tst2():
     s=MK85(verbose=0)

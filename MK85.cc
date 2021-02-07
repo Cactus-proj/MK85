@@ -56,7 +56,7 @@ void set_verbose(int level)
 	verbose=level;
 };
 
-struct expr* create_id(struct ctx* ctx, char* id)
+struct expr* create_id(struct ctx* ctx, const char* id)
 {
 	if (verbose>=2)
 	{
@@ -71,7 +71,7 @@ struct expr* create_id(struct ctx* ctx, char* id)
 	rt->type=v->type;
 	rt->width=v->width;
 
-	rt->id=id;
+	rt->id=strdup(id);
 	rt->next=NULL;
 	return rt;
 };
@@ -505,7 +505,7 @@ struct SMT_var* find_variable(struct ctx* ctx, std::string id)
 	return NULL;
 };
 
-uint64_t get_variable_val(struct ctx* ctx, char* id)
+uint64_t get_variable_val(struct ctx* ctx, const char* id)
 {
 	struct SMT_var* v=find_variable(ctx, std::string(id));
 	if (v==NULL)

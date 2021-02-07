@@ -55,6 +55,7 @@ fi
 ./MK85 tests/repeat.smt > tmp && diff tmp tests/repeat.correct
 
 ./MK85 tests/bvslt_test.smt > tmp && diff tmp tests/bvslt_test.correct
+./MK85 tests/const64.smt > tmp && diff tmp tests/const64.smt.correct
 
 ./MK85 tests/optimize/1959_AHSME_Problem_8.smt > tmp && diff tmp tests/optimize/1959_AHSME_Problem_8.correct
 ./MK85 tests/optimize/assign_problem.smt > tmp && diff tmp tests/optimize/assign_problem.correct
@@ -62,7 +63,7 @@ fi
 
 rm tmp
 
-python tst1.py
-python tst64.py
-python PyAPI_test.py
+python3 tst1.py
+python3 tst64.py
+python3 PyAPI_test.py
 

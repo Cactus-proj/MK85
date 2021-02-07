@@ -1,9 +1,9 @@
-#!/usr/bin/python
-
+#!/usr/bin/env python3
 from MK85 import *
 
 def tst1():
     s=MK85(verbose=0)
+    #s=MK85(verbose=2)
     x1=s.BitVec('x1', 64)
     x2=s.BitVec('x2', 64)
     s.add(x1==1)

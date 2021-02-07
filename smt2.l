@@ -1,9 +1,11 @@
 %option yylineno
 
 %{
+#include <stdint.h>
 #include "y.tab.h"
 #include <stdlib.h>
 #include <string.h>
+#include <inttypes.h>
 
 #include "MK85.hh"
 // die():
@@ -69,14 +71,14 @@ void yyerror(char *);
 "bvsubge"	{ return T_BVSUBGE; }
 ":smt-lib-version" { return T_SMT_LIB_VERSION; }
 bv[0-9]+	{
-			if (sscanf(yytext+2, "%d", &yylval.i)!=1)
+			if (sscanf(yytext+2, "%" SCNu64, &yylval.i)!=1)
 				die ("Fatal error: can't parse %s as a decimal number\n", yytext);
 
 			return T_BV_DEC_CONST;
 		}
 #x[0-9a-fA-F]+	{
-			uint32_t val;
-			if (sscanf(yytext+2, "%x", &val)!=1)
+			uint64_t val;
+			if (sscanf(yytext+2, "%" SCNx64, &val)!=1)
 				die ("Fatal error: can't parse %s as a hexadecimal number\n", yytext);
 
 			int width=strlen(yytext+2)*4;
@@ -100,7 +102,7 @@ false    	{
 			return T_ID;
 		}
 [0-9]+		{
-			if (sscanf(yytext, "%d", &yylval.i)!=1)
+			if (sscanf(yytext, "%" SCNu64 , &yylval.i)!=1)
 				die ("Fatal error: can't parse %s as a decimal number\n", yytext);
 
 			return T_NUMBER;

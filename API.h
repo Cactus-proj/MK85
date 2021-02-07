@@ -52,7 +52,7 @@ enum OP
 
 void set_verbose(int level);
 struct ctx* MK85_init();
-struct expr* create_id(struct ctx* ctx, char* id);
+struct expr* create_id(struct ctx* ctx, const char* id);
 struct expr* create_unary_expr(enum OP t, struct expr* op);
 struct expr* create_bin_expr(enum OP t, struct expr* op1, struct expr* op2);
 struct expr* create_ternary_expr(enum OP t, struct expr* op1, struct expr* op2, struct expr* op3);
@@ -77,7 +77,7 @@ void create_min_max (struct ctx* ctx, struct expr* e, bool min_max);
 // return type - bool
 int check_sat(struct ctx* ctx);
 
-uint64_t get_variable_val(struct ctx* ctx, char* id);
+uint64_t get_variable_val(struct ctx* ctx, const char* id);
 
 unsigned int count_models(struct ctx* ctx);
 

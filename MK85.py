@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 from ctypes import *
 import sys, os.path
 
@@ -27,7 +29,7 @@ class expr:
 
     # we need op1 to get width of it
     def make_const_if_need (self, op1, op2):
-        if type(op2)==int or type(op2)==long:
+        if type(op2)==int:
             w=self.lib.get_width_of_expr(op1)
             op2=expr(self.lib, self.ctx, self.lib.create_const_expr(MK85.TY_BITVEC, op2, w))
         if type(op2)==bool:
@@ -84,7 +86,7 @@ class expr:
         e=self.lib.create_bin_expr(MK85.OP_BVMUL, self.expr, other.expr)
         return expr(self.lib, self.ctx, e)
 
-    def __div__ (self, other):
+    def __truediv__ (self, other):
         other=self.make_const_if_need(self.expr, other)
         e=self.lib.create_bin_expr(MK85.OP_BVUDIV, self.expr, other.expr)
         return expr(self.lib, self.ctx, e)
@@ -171,24 +173,29 @@ class MK85:
     OP_ITE=31
 
     def __init__(self, verbose=0):
+        self.lib=None
         for d in sys.path:
-            fname=d+"/MK85/libMK85.so"
+            #fname=d+"/MK85/libMK85.so"
+            fname=d+"/libMK85.so"
             if os.path.exists(fname):
                 self.lib=CDLL(fname)
                 break
 
         if self.lib==None:
-            print "Error: Can't find libMK85.so"
+            print ("Error: Can't find libMK85.so")
+            print ("Search path: ", sys.path)
             exit(0)
 
         self.lib.MK85_init.restype=c_void_p
 
         self.lib.get_type_of_expr.argtypes=[c_void_p]
 
-        self.lib.create_id.argtypes=[c_void_p, c_void_p]
+        #self.lib.create_id.argtypes=[c_void_p, c_void_p]
+        self.lib.create_id.argtypes=[c_void_p, c_char_p]
         self.lib.create_id.restype=c_void_p
 
-	self.lib.declare_variable.argtypes=[c_void_p, c_void_p, c_int, c_int, c_int]
+        #self.lib.declare_variable.argtypes=[c_void_p, c_void_p, c_int, c_int, c_int]
+        self.lib.declare_variable.argtypes=[c_void_p, c_char_p, c_int, c_int, c_int]
         self.lib.declare_variable.restype=c_void_p
 
         self.lib.get_width_of_expr.argtypes=[c_void_p]
@@ -205,7 +212,7 @@ class MK85:
         self.lib.create_distinct_expr.argtypes=[c_void_p]
         self.lib.create_distinct_expr.restype=c_void_p
         
-	self.lib.create_const_expr.argtypes=[c_uint, c_uint64, c_int]
+        self.lib.create_const_expr.argtypes=[c_uint, c_uint64, c_int]
         self.lib.create_const_expr.restype=c_void_p
 
         self.lib.create_assert.argtypes=[c_void_p, c_void_p]
@@ -216,10 +223,10 @@ class MK85:
         self.lib.check_sat.argtypes=[c_void_p]
         self.lib.check_sat.restype=c_bool
 
-        self.lib.get_variable_val.argtypes=[c_void_p, c_void_p]
+        self.lib.get_variable_val.argtypes=[c_void_p, c_char_p]
         self.lib.get_variable_val.restype=c_uint64
 
-	self.lib.create_min_max.argtypes=[c_void_p, c_void_p, c_bool]
+        self.lib.create_min_max.argtypes=[c_void_p, c_void_p, c_bool]
 
         self.lib.count_models.argtypes=[c_void_p]
         self.lib.count_models.restype=c_uint
@@ -236,17 +243,17 @@ class MK85:
     def Bool(self, name):
         assert name not in self.vars.keys()
         self.vars[name]=MK85.TY_BOOL
-        SMT_var=self.lib.declare_variable(self.ctx, name, MK85.TY_BOOL, 1, 0)
-        return expr(self.lib, self.ctx, self.lib.create_id(self.ctx, name))
+        SMT_var=self.lib.declare_variable(self.ctx, name.encode('utf-8'), MK85.TY_BOOL, 1, 0)
+        return expr(self.lib, self.ctx, self.lib.create_id(self.ctx, name.encode('utf-8')))
 
     def BitVec(self, name, width):
         assert name not in self.vars.keys()
         self.vars[name]=MK85.TY_BITVEC
-        SMT_var=self.lib.declare_variable(self.ctx, name, MK85.TY_BITVEC, width, 0)
-        return expr(self.lib, self.ctx, self.lib.create_id(self.ctx, name))
+        SMT_var=self.lib.declare_variable(self.ctx, name.encode('utf-8'), MK85.TY_BITVEC, width, 0)
+        return expr(self.lib, self.ctx, self.lib.create_id(self.ctx, name.encode('utf-8')))
 
     def var_by_name (self, name):
-        return expr(self.lib, self.ctx, self.lib.create_id(self.ctx, name))
+        return expr(self.lib, self.ctx, self.lib.create_id(self.ctx, name.encode('utf-8')))
 
     def add (self, constraint):
         self.lib.create_assert(self.ctx, constraint.expr)
@@ -263,7 +270,7 @@ class MK85:
 
     def model (self):
         for v in self.vars:
-            self.solution[v]=self.lib.get_variable_val(self.ctx, v);
+            self.solution[v]=self.lib.get_variable_val(self.ctx, v.encode('utf-8'));
         return self.solution
 
     def Distinct(self, args):

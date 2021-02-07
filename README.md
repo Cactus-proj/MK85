@@ -64,6 +64,8 @@ https://github.com/DennisYurichev/MK85/blob/master/examples/factorize.smt
 https://github.com/DennisYurichev/MK85/blob/master/examples/2.smt
 https://github.com/DennisYurichev/MK85/blob/master/examples/3.smt
 
+7-Feb-2021: Python3, 64-bit constants
+
 ## Internals
 
 There are two main structures.

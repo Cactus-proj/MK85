@@ -1,8 +1,10 @@
+#!/usr/bin/env python3
 from MK85 import *
 
 def test1():
 
     s=MK85(verbose=0)
+    #s=MK85(verbose=2)
 
     BIT_WIDTH=16
 
@@ -32,7 +34,7 @@ def test1():
     #print "results total=", results
     #print sorted(solutions)
     assert results==3
-    assert sorted(solutions)==[(7L, 1L), (14L, 2L), (15L, 2L)]
+    assert sorted(solutions)==[(7, 1), (14, 2), (15, 2)]
 
 test1()
 
