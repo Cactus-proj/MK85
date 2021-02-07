@@ -227,7 +227,16 @@ int main(int argc, char *argv[])
 	};
 
 	if (i>=argc)
-		die ("Usage: filename.smt\n");
+        {
+		printf ("Usage: [options] filename.smt\n");
+                printf ("Options:\n");
+                printf ("\t--dump-internal-variables\n");
+                printf ("\t--write-CNF\n");
+                printf ("\t--v : verbose\n");
+                printf ("\t--vv : even more verbose\n");
+                printf ("\t--open-wbo : use OpenWBO instead of Poor man's MaxSMT.\n");
+                exit(0);
+        };
 
 	FILE* input = fopen(argv[i], "r");
 	if (input==NULL)
